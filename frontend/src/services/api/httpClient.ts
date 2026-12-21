@@ -1,80 +1,138 @@
-import { paginatedProductsResponseSchema } from '@/schemas/apiSchemas'
+import {
+  categoryInfoSchema,
+  orderIntentSchema,
+  paginatedProductsResponseSchema,
+  productSchema,
+  productSummarySchema,
+} from '@/schemas/apiSchemas'
 import type {
   CategoryInfo,
-  LocationArea,
-  NearbyStoreDirectoryItem,
+  CopilotChatRequest,
+  CopilotChatResponse,
+  ExtensionMatchResponse,
+  OrderIntent,
+  OrderIntentCreateInput,
   PaginatedProductsResponse,
   Product,
   ProductSummary,
   SearchParams,
+  SearchSuggestion,
 } from '@/types/domain'
+import type { WatchlistEntry } from '@/stores/watchlistStore'
+import { z } from 'zod'
 import type { ShopwellApiClient } from './types'
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:8000'
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '')
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${BASE_URL}${path}`, {
-    ...init,
     headers: {
-      Accept: 'application/json',
       'Content-Type': 'application/json',
-      ...init?.headers,
+      ...(init?.headers ?? {}),
     },
+    ...init,
   })
   if (!response.ok) {
-    throw new Error(`Shopwell API error (${response.status}): ${response.statusText}`)
+    throw new Error(`ShopWell API error (${response.status}): ${response.statusText}`)
   }
   return (await response.json()) as T
 }
 
-function buildQuery(params: Record<string, string | number | boolean | undefined>): string {
-  const search = new URLSearchParams()
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== '') {
-      search.set(key, String(value))
-    }
-  })
-  const qs = search.toString()
-  return qs ? `?${qs}` : ''
-}
-
-/**
- * Live FastAPI client ready for Phase 2 backend integration.
- * Activate by setting VITE_USE_MOCK_API=false in .env.
- */
 export const httpClient: ShopwellApiClient = {
-  getLocations: () => requestJson<LocationArea[]>('/api/v1/locations'),
-  getCategories: () => requestJson<CategoryInfo[]>('/api/v1/categories'),
-  getTrendingProducts: (cityId) =>
-    requestJson<ProductSummary[]>(`/api/v1/products/trending${buildQuery({ city_id: cityId })}`),
-  getFeaturedComparisons: (cityId) =>
-    requestJson<ProductSummary[]>(`/api/v1/products/featured${buildQuery({ city_id: cityId })}`),
+  async getCategories(): Promise<CategoryInfo[]> {
+    return z.array(categoryInfoSchema).parse(await requestJson('/api/v1/categories'))
+  },
+
+  async getTrendingProducts(): Promise<ProductSummary[]> {
+    return z.array(productSummarySchema).parse(await requestJson('/api/v1/products/trending'))
+  },
+
+  async getFeaturedComparisons(): Promise<ProductSummary[]> {
+    return z.array(productSummarySchema).parse(await requestJson('/api/v1/products/featured'))
+  },
+
   async searchProducts(params: SearchParams): Promise<PaginatedProductsResponse> {
-    const qs = buildQuery({
-      q: params.q,
-      category: params.category,
-      brand: params.brand,
-      min_price: params.minPrice,
-      max_price: params.maxPrice,
-      channel: params.channel,
-      verdict: params.verdict,
-      in_stock: params.inStockOnly,
-      sort: params.sort,
-      city_id: params.cityId,
-      page: params.page,
-      limit: params.limit,
-    })
-    const raw = await requestJson<unknown>(`/api/v1/products${qs}`)
+    const query = new URLSearchParams()
+    if (params.q) query.set('q', params.q)
+    if (params.category && params.category !== 'all') query.set('category', params.category)
+    if (params.brand && params.brand !== 'all') query.set('brand', params.brand)
+    if (params.marketplace && params.marketplace !== 'all') {
+      query.set('marketplace', params.marketplace)
+    }
+    if (params.minPrice !== undefined) query.set('min_price', String(params.minPrice))
+    if (params.maxPrice !== undefined) query.set('max_price', String(params.maxPrice))
+    if (params.verdict && params.verdict !== 'ALL') query.set('verdict', params.verdict)
+    if (params.inStockOnly) query.set('in_stock', 'true')
+    if (params.sort) query.set('sort', params.sort)
+    if (params.page) query.set('page', String(params.page))
+    if (params.limit) query.set('limit', String(params.limit))
+
+    const raw = await requestJson(`/api/v1/products?${query.toString()}`)
     return paginatedProductsResponseSchema.parse(raw)
   },
-  getProductBySlug: (slug, cityId) =>
-    requestJson<Product | null>(`/api/v1/products/${encodeURIComponent(slug)}${buildQuery({ city_id: cityId })}`),
-  async getProductsBySlugs(slugs, cityId) {
-    const qs = buildQuery({ slugs: slugs.join(','), city_id: cityId })
-    return requestJson<Product[]>(`/api/v1/products/compare${qs}`)
+
+  getSearchSuggestions: (q) =>
+    requestJson<SearchSuggestion[]>(`/api/v1/products/suggestions?q=${encodeURIComponent(q)}`),
+
+  async getProductBySlug(slug: string): Promise<Product | null> {
+    const response = await fetch(`${BASE_URL}/api/v1/products/${encodeURIComponent(slug)}`)
+    if (response.status === 404) return null
+    if (!response.ok) throw new Error(`ShopWell API error (${response.status})`)
+    return productSchema.parse(await response.json())
   },
-  getNearbyStores: (cityId, storeType = 'all') =>
-    requestJson<NearbyStoreDirectoryItem[]>(
-      `/api/v1/stores/nearby${buildQuery({ city_id: cityId, store_type: storeType })}`,
-    ),
+
+  async getProductsBySlugs(slugs: string[]): Promise<Product[]> {
+    if (slugs.length === 0) return []
+    const raw = await requestJson(`/api/v1/products/compare?slugs=${encodeURIComponent(slugs.join(','))}`)
+    return z.array(productSchema).parse(raw)
+  },
+
+  chatWithCopilot: (req: CopilotChatRequest) =>
+    requestJson<CopilotChatResponse>('/api/v1/copilot/chat', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    }),
+
+  matchExtensionUrl: (url: string, pageTitle?: string) =>
+    requestJson<ExtensionMatchResponse>('/api/v1/extension/match', {
+      method: 'POST',
+      body: JSON.stringify({ url, pageTitle }),
+    }),
+
+  getWatchlist: () => requestJson<WatchlistEntry[]>('/api/v1/watchlist'),
+
+  async saveWatchlistItem(slug: string, savedPrice: number, targetPrice?: number): Promise<void> {
+    await requestJson('/api/v1/watchlist', {
+      method: 'POST',
+      body: JSON.stringify({ slug, savedPrice, targetPrice }),
+    })
+  },
+
+  async removeWatchlistItem(slug: string): Promise<void> {
+    await requestJson(`/api/v1/watchlist/${encodeURIComponent(slug)}`, {
+      method: 'DELETE',
+    })
+  },
+
+  async createOrderIntent(input: OrderIntentCreateInput): Promise<OrderIntent> {
+    const raw = await requestJson('/api/v1/order-intents', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+    return orderIntentSchema.parse(raw)
+  },
+
+  async confirmOrderIntent(intentId: string): Promise<OrderIntent> {
+    const raw = await requestJson(`/api/v1/order-intents/${encodeURIComponent(intentId)}/confirm`, {
+      method: 'POST',
+    })
+    return orderIntentSchema.parse(raw)
+  },
+
+  async cancelOrderIntent(intentId: string): Promise<OrderIntent> {
+    const raw = await requestJson(`/api/v1/order-intents/${encodeURIComponent(intentId)}/cancel`, {
+      method: 'POST',
+    })
+    return orderIntentSchema.parse(raw)
+  },
 }

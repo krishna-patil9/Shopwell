@@ -1,23 +1,15 @@
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/services/api'
-import type { SearchParams } from '@/types/domain'
+import type { CopilotChatRequest, OrderIntentCreateInput, SearchParams } from '@/types/domain'
 
-export function useDebounce<T>(value: T, delayMs = 250): T {
+export function useDebounce<T>(value: T, delayMs = 220): T {
   const [debounced, setDebounced] = useState(value)
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(value), delayMs)
     return () => clearTimeout(timer)
   }, [value, delayMs])
   return debounced
-}
-
-export function useLocations() {
-  return useQuery({
-    queryKey: ['locations'],
-    queryFn: () => apiClient.getLocations(),
-    staleTime: Infinity,
-  })
 }
 
 export function useCategories() {
@@ -28,17 +20,17 @@ export function useCategories() {
   })
 }
 
-export function useTrendingProducts(cityId: string) {
+export function useTrendingProducts() {
   return useQuery({
-    queryKey: ['products', 'trending', cityId],
-    queryFn: () => apiClient.getTrendingProducts(cityId),
+    queryKey: ['products', 'trending'],
+    queryFn: () => apiClient.getTrendingProducts(),
   })
 }
 
-export function useFeaturedComparisons(cityId: string) {
+export function useFeaturedComparisons() {
   return useQuery({
-    queryKey: ['products', 'featured', cityId],
-    queryFn: () => apiClient.getFeaturedComparisons(cityId),
+    queryKey: ['products', 'featured'],
+    queryFn: () => apiClient.getFeaturedComparisons(),
   })
 }
 
@@ -50,25 +42,51 @@ export function useProductSearch(params: SearchParams) {
   })
 }
 
-export function useProductDetail(slug: string | undefined, cityId: string) {
+export function useSearchSuggestions(query: string) {
+  const debounced = useDebounce(query.trim(), 160)
   return useQuery({
-    queryKey: ['product', slug, cityId],
-    queryFn: () => apiClient.getProductBySlug(slug!, cityId),
+    queryKey: ['products', 'suggestions', debounced],
+    queryFn: () => apiClient.getSearchSuggestions(debounced),
+    enabled: debounced.length >= 2,
+  })
+}
+
+export function useProductDetail(slug: string | undefined) {
+  return useQuery({
+    queryKey: ['product', slug],
+    queryFn: () => apiClient.getProductBySlug(slug!),
     enabled: Boolean(slug),
   })
 }
 
-export function useProductsBySlugs(slugs: string[], cityId: string) {
+export function useProductsBySlugs(slugs: string[]) {
   return useQuery({
-    queryKey: ['products', 'batch', slugs, cityId],
-    queryFn: () => apiClient.getProductsBySlugs(slugs, cityId),
+    queryKey: ['products', 'batch', slugs],
+    queryFn: () => apiClient.getProductsBySlugs(slugs),
     enabled: slugs.length > 0,
   })
 }
 
-export function useNearbyStores(cityId: string, storeType: 'all' | 'chain' | 'independent' = 'all') {
-  return useQuery({
-    queryKey: ['stores', 'nearby', cityId, storeType],
-    queryFn: () => apiClient.getNearbyStores(cityId, storeType),
+export function useCopilotChat() {
+  return useMutation({
+    mutationFn: (req: CopilotChatRequest) => apiClient.chatWithCopilot(req),
+  })
+}
+
+export function useCreateOrderIntent() {
+  return useMutation({
+    mutationFn: (input: OrderIntentCreateInput) => apiClient.createOrderIntent(input),
+  })
+}
+
+export function useConfirmOrderIntent() {
+  return useMutation({
+    mutationFn: (intentId: string) => apiClient.confirmOrderIntent(intentId),
+  })
+}
+
+export function useCancelOrderIntent() {
+  return useMutation({
+    mutationFn: (intentId: string) => apiClient.cancelOrderIntent(intentId),
   })
 }

@@ -8,8 +8,6 @@ export type CategorySlug =
 
 export type VerdictType = 'BUY_NOW' | 'WAIT' | 'NEUTRAL'
 
-export type ChannelFilter = 'all' | 'online' | 'nearby'
-
 export type SortOption =
   | 'relevance'
   | 'price_asc'
@@ -26,19 +24,22 @@ export interface CategoryInfo {
   productCount: number
 }
 
-export interface LocationArea {
+export interface ProductImageAsset {
   id: string
-  city: string
-  locality: string
-  pincode: string
-  state: string
+  imageUrl: string
+  altText: string
+  marketplaceId?: string | null
+  marketplaceName?: string | null
+  sourceType: string
+  sourceProvider: string
+  isPrimary: boolean
+  displayOrder: number
 }
 
 export interface OnlineOffer {
   id: string
   marketplaceId: string
   marketplaceName: string
-  marketplaceType: 'marketplace' | 'retail_chain_online'
   price: number
   originalMrp: number
   shippingCost: number
@@ -47,35 +48,14 @@ export interface OnlineOffer {
   deliveryEstimate: string
   sellerNote: string
   url: string
+  listingImageUrl?: string | null
   lastUpdatedAt: string
-}
-
-export interface PhysicalStoreOffer {
-  id: string
-  storeId: string
-  storeName: string
-  storeType: 'chain' | 'independent'
-  cityId: string
-  city: string
-  locality: string
-  pincode: string
-  address: string
-  distanceKm: number
-  inStorePrice: number
-  originalMrp: number
-  pickupAvailable: boolean
-  stockStatus: 'in_stock' | 'limited' | 'call_to_confirm'
-  openHours: string
-  phone: string
-  highlights: string[]
-  lastVerifiedAt: string
 }
 
 export interface PriceHistoryPoint {
   date: string
   minOnlinePrice: number
   avgOnlinePrice: number
-  minOfflinePrice: number
 }
 
 export interface PriceForecastPoint {
@@ -120,12 +100,14 @@ export interface Product {
   categoryLabel: string
   shortDescription: string
   imageUrl: string
+  images?: ProductImageAsset[]
   mrp: number
+  rating?: number | null
+  reviewCount?: number | null
   specs: ProductSpec[]
   onlineOffers: OnlineOffer[]
-  physicalOffers: PhysicalStoreOffer[]
   intelligence: PriceIntelligence
-  trendingDropPercent?: number
+  trendingDropPercent?: number | null
   featuredComparison?: boolean
 }
 
@@ -138,19 +120,19 @@ export interface ProductSummary {
   categoryLabel: string
   shortDescription: string
   imageUrl: string
+  images?: ProductImageAsset[]
   mrp: number
-  lowestOnlinePrice: number | null
-  lowestNearbyPrice: number | null
-  overallLowestPrice: number
-  bestChannel: 'online' | 'nearby'
-  bestSourceName: string
+  rating?: number | null
+  reviewCount?: number | null
+  lowestOnlinePrice: number
+  bestMarketplaceId: string
+  bestMarketplaceName: string
   onlineOfferCount: number
-  nearbyStoreCount: number
   savingsVsMrpPercent: number
   verdict: VerdictType
   confidence: number
   expectedChangePercent: number
-  trendingDropPercent?: number
+  trendingDropPercent?: number | null
   specs: ProductSpec[]
 }
 
@@ -158,13 +140,12 @@ export interface SearchParams {
   q?: string
   category?: string
   brand?: string
+  marketplace?: string
   minPrice?: number
   maxPrice?: number
-  channel?: ChannelFilter
   verdict?: VerdictType | 'ALL'
   inStockOnly?: boolean
   sort?: SortOption
-  cityId?: string
   page?: number
   limit?: number
 }
@@ -175,27 +156,82 @@ export interface PaginatedProductsResponse {
   page: number
   limit: number
   availableBrands: string[]
+  availableMarketplaces: string[]
 }
 
-export interface NearbyStoreDirectoryItem {
-  storeId: string
-  storeName: string
-  storeType: 'chain' | 'independent'
-  cityId: string
-  city: string
-  locality: string
-  pincode: string
-  address: string
-  distanceKm: number
-  openHours: string
-  phone: string
-  highlights: string[]
-  trackedProductCount: number
-  lowestTrackedPrice: number
-  sampleProducts: {
-    slug: string
-    name: string
-    inStorePrice: number
-    stockStatus: 'in_stock' | 'limited' | 'call_to_confirm'
-  }[]
+export interface SearchSuggestion {
+  type: 'product' | 'brand' | 'category'
+  label: string
+  subtitle: string
+  slug?: string | null
+  query: string
+  imageUrl?: string | null
+  lowestPrice?: number | null
+}
+
+export interface CopilotComparisonRow {
+  slug: string
+  name: string
+  bestMarketplace: string
+  lowestPrice: number
+  avg90d: number
+  verdict: VerdictType
+}
+
+export interface CopilotConfirmationAction {
+  type: 'watchlist_alert' | 'merchant_handoff' | 'order_intent'
+  label: string
+  description: string
+  productSlug: string
+  offerId?: string | null
+  suggestedTargetPrice?: number | null
+  merchantUrl?: string | null
+  merchantName?: string | null
+}
+
+export interface OrderIntentCreateInput {
+  productSlug: string
+  offerId?: string
+  quantity?: number
+  clientId?: string
+  agentRationale?: string
+}
+
+export interface OrderIntent {
+  id: string
+  clientId: string
+  productSlug: string
+  productName: string
+  offerId: string
+  marketplaceId: string
+  marketplaceName: string
+  quotedPrice: number
+  quantity: number
+  status: 'pending_confirmation' | 'confirmed_handoff' | 'cancelled'
+  agentRationale: string
+  merchantUrl: string
+  confirmedAt?: string | null
+  createdAt: string
+}
+
+export interface CopilotChatRequest {
+  message: string
+  productSlug?: string
+  history?: { role: string; content: string }[]
+}
+
+export interface CopilotChatResponse {
+  reply: string
+  activitySteps: string[]
+  products: ProductSummary[]
+  comparisonRows: CopilotComparisonRow[]
+  confirmationAction?: CopilotConfirmationAction | null
+}
+
+export interface ExtensionMatchResponse {
+  matched: boolean
+  detectedMarketplace?: string | null
+  product?: Product | null
+  summary?: ProductSummary | null
+  message: string
 }

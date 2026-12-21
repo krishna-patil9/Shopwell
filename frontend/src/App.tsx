@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { MainLayout } from '@/layouts/MainLayout'
 import { CompareProductsPage } from '@/pages/CompareProductsPage'
+import { ExtensionPage } from '@/pages/ExtensionPage'
 import { HomePage } from '@/pages/HomePage'
-import { NearbyStoresPage } from '@/pages/NearbyStoresPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProductDetailPage } from '@/pages/ProductDetailPage'
 import { SearchResultsPage } from '@/pages/SearchResultsPage'
@@ -28,9 +28,9 @@ export function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/search" element={<SearchResultsPage />} />
             <Route path="/products/:slug" element={<ProductDetailPage />} />
-            <Route path="/stores" element={<NearbyStoresPage />} />
             <Route path="/watchlist" element={<WatchlistPage />} />
             <Route path="/compare" element={<CompareProductsPage />} />
+            <Route path="/extension" element={<ExtensionPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

@@ -1,36 +1,28 @@
-# Shopwell — Omnichannel Price Comparison & Price Intelligence Platform
+# ShopWell — Online Marketplace Price Comparison, Price Intelligence & AI Shopping Copilot
 
-Shopwell is an India-first product discovery, cross-retailer price comparison, and price intelligence platform. It helps buyers make informed purchasing decisions by neutrally comparing prices across major Indian online marketplaces, branded retail chains, and independent local shops alongside historical price trends and Buy Now / Wait guidance.
+ShopWell is an India-focused **online marketplace** price comparison, historical price tracking, and AI Shopping Copilot platform. It helps users compare identical products neutrally across Indian online marketplaces (Amazon.in, Flipkart, Myntra, Meesho Mall, Croma Online, Reliance Digital, Tata CLiQ, Vijay Sales), inspect 1-year price history and 30-day trend forecasts, and prepare safe Human-in-the-Loop purchase handoffs.
 
 ---
 
-## Key Capabilities
+## Core Capabilities
 
-- **Neutral Omnichannel Comparison:** Compare identical products across online marketplaces (Amazon.in, Flipkart, Myntra, Meesho Mall, Tata CLiQ, Croma Online, Reliance Digital, Vijay Sales) and nearby physical stores—ranked strictly by total landed price, availability, or distance with no sponsored placements.
-- **Hyperlocal Store Discovery (`/stores`):** Switch between Indian metro hubs (Bengaluru, Mumbai, Delhi NCR, Hyderabad, Pune, Chennai) or enter a 6-digit PIN code to inspect nearby retail chains and independent local shops.
-- **Price History & 30-Day Forecasts (`/products/:slug`):** Interactive Recharts visualizations with `30D`, `90D`, `6M`, and `1Y` historical series, nearby vs. online lows, a 30-day projected forecast band, and transparent **Buy Now / Wait / Fair Price** rationale.
-- **Product Discovery (`/search`):** URL-synchronized search with category pills, availability channel toggles, budget filters, timing signals, brand filters, and neutral sorting.
-- **Watchlist & Target Price Alerts (`/watchlist`):** Track saved products with price delta since saving and configurable target price thresholds (stored locally via Zustand in Phase 1).
-- **Side-by-Side Comparison (`/compare`):** Compare up to 3 product models across lowest online/nearby prices, savings vs. MRP, 90-day averages, 1-year lows, and specifications.
+- **Neutral Online Marketplace Comparison:** Compare identical products across major Indian e-commerce portals ranked strictly by total landed price (listing + shipping) with zero paid rankings.
+- **Smart Search & URL Lookup (`/search`):** Search by product name, brand, category, or paste a marketplace URL, with filters for category, marketplace, brand, budget, Buy/Wait signal, and in-stock status.
+- **Product Detail, Image Gallery & Deal Scanner (`/products/:slug`):** Primary product studio photography + marketplace listing thumbnails stored by URL & metadata in PostgreSQL (`product_images`), Deal Score gauge, 30D/90D/6M/1Y price history charts, and 30-day projected range.
+- **AI Shopping Copilot & Safe Order Handoff (`/api/v1/copilot/chat`, `/api/v1/order-intents`):** PostgreSQL-grounded Copilot (with optional Gemini API synthesis via `GEMINI_API_KEY`) that compares budgets, sets watchlist target alerts, and prepares explicit **Human-in-the-Loop (HITL)** checkout handoff drafts (`pending_confirmation` → `confirmed_handoff`) without automating payment or bypassing merchant checkout.
+- **Watchlist & Side-by-Side Comparison (`/watchlist`, `/compare`):** Track price deltas against target thresholds (persisted in PostgreSQL `watchlist_items`) and compare up to 3 models side by side.
+- **Chrome Extension Companion (`extension/` & `/extension`):** Manifest V3 popup & tab context reader matching active marketplace pages against FastAPI `/api/v1/extension/match`.
 
-> **Current Data Mode:** The frontend currently runs in demonstration mode (`VITE_USE_MOCK_API=true`) using structured Indian mock catalog data, store inventories, and forecast curves without scraping external retailers.
+> **Data Mode:** Toggle between demonstration mode (`VITE_USE_MOCK_API=true`) and live FastAPI + PostgreSQL (`VITE_USE_MOCK_API=false`) in `frontend/.env`. All catalog offers and ratings follow strict anti-fabrication rules (no synthetic ratings/reviews).
 
 ---
 
 ## Tech Stack
 
-### Frontend (`frontend/`)
-- **Core:** React 19, TypeScript, Vite 8
-- **Routing & Data:** React Router v7, TanStack Query, Zod
-- **State:** Zustand (persisted watchlist, compare tray, and active location)
-- **Styling & UI:** Tailwind CSS v4, Radix UI primitives, Lucide React
-- **Charts:** Recharts
-- **Tooling & Tests:** Oxlint, Vitest, Testing Library
-
-### Backend & Database (`backend/` & `compose.yaml`)
-- **API Framework:** FastAPI, Uvicorn, Pydantic v2
-- **ORM & Driver:** SQLAlchemy 2, Psycopg 3 (`psycopg-binary`), `python-dotenv`
-- **Database:** PostgreSQL 19 (Docker Compose)
+- **Frontend (`frontend/`):** React 19, TypeScript, Vite 8, React Router v7, TanStack Query, Zustand, Tailwind CSS v4, Radix UI, Recharts, Lucide React, Zod, Vitest, Oxlint
+- **Backend (`backend/`):** Python 3.13, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2, Alembic, Psycopg 3, `httpx`, `pytest`
+- **Database (`compose.yaml`):** PostgreSQL 19 (`shopwell_db` mapped to `localhost:5434`)
+- **AI & Browser Extension:** Grounded tool-pipeline + optional Gemini API (`GEMINI_API_KEY`), Chrome Extension Manifest V3 (`extension/`)
 
 ---
 
@@ -38,50 +30,67 @@ Shopwell is an India-first product discovery, cross-retailer price comparison, a
 
 ```text
 Shopwell/
-├── compose.yaml                     # PostgreSQL 19 Docker service (host port 5434)
-├── .gitignore
-├── Readme.md
-├── backend/                         # FastAPI + PostgreSQL foundation
+├── compose.yaml                  # PostgreSQL 19 service + optional fullstack containers
+├── backend/
+│   ├── Dockerfile
 │   ├── requirements.txt
+│   ├── alembic/versions/         # Schema migrations (online-only catalog + order_intents)
+│   ├── tests/test_api.py         # FastAPI & PostgreSQL integration tests
 │   └── app/
-│       ├── main.py                  # FastAPI app (/ and /db-health endpoints)
-│       └── database/
-│           └── connection.py        # SQLAlchemy engine & SessionLocal setup
-└── frontend/                        # React + TypeScript + Vite SPA
-    ├── .env.example                 # VITE_USE_MOCK_API & VITE_API_BASE_URL
-    ├── public/
-    │   ├── placeholders/            # Category fallback SVGs
-    │   └── products/                # Studio product images
-    └── src/
-        ├── App.tsx                  # Route definitions & QueryClientProvider
-        ├── components/
-        │   ├── common/              # LocationPill, LocationPickerModal, ProductImage, VerdictBadge, PageHeader
-        │   └── ui/                  # Reusable UI primitives (Button, Badge, Card, Dialog, Tabs, Input, Skeleton)
-        ├── features/
-        │   ├── comparison/          # OnlineComparisonTable, NearbyStoresComparison
-        │   ├── intelligence/        # BuyWaitVerdictCard, PriceHistoryChart
-        │   └── products/            # ProductCard
-        ├── hooks/                   # TanStack Query hooks
-        ├── layouts/                 # MainLayout (navbar, compare bar, footer)
-        ├── mocks/                   # Structured Indian catalog, stores & price series
-        ├── pages/                   # Home, SearchResults, ProductDetail, NearbyStores, Watchlist, Compare
-        ├── schemas/                 # Zod validation schemas
-        ├── services/api/            # ShopwellApiClient interface, mockClient & httpClient
-        ├── stores/                  # Zustand stores (location, watchlist, compare)
-        ├── types/                   # Shared TypeScript domain interfaces
-        └── utils/                   # INR currency, discount & date formatting
+│       ├── main.py               # FastAPI app, CORS, static asset mounts (/products, /placeholders)
+│       ├── api/v1/routes.py      # /api/v1/categories, products, watchlist, copilot, extension, order-intents
+│       ├── database/             # SQLAlchemy connection & idempotent seed script
+│       ├── models/catalog.py     # Category, Product, ProductImage, OnlineOffer, PriceHistory, PriceIntelligence, WatchlistItem, OrderIntent
+│       ├── schemas/catalog.py    # Pydantic v2 request/response contracts
+│       └── services/             # catalog_service, copilot_service, image_acquisition
+├── frontend/
+│   ├── Dockerfile
+│   ├── public/products/          # 12 studio product images + category SVG fallbacks
+│   └── src/
+│       ├── pages/                # Home, SearchResults, ProductDetail, Watchlist, Compare, Extension
+│       ├── features/             # ProductCard, OnlineComparisonTable, PriceHistoryChart, BuyWaitVerdictCard, CopilotDrawer
+│       ├── services/api/         # ShopwellApiClient (mockClient & httpClient)
+│       ├── stores/               # watchlistStore, compareStore, copilotStore
+│       ├── schemas/              # Zod API response validation
+│       └── types/                # TypeScript domain contracts
+└── extension/                    # Chrome Extension Manifest V3 (manifest.json, popup.html/js/css, content.js)
 ```
 
 ---
 
-## Getting Started
+## Getting Started (Localhost Development)
 
-### Prerequisites
-- **Node.js** (v22+) and **npm**
-- **Python** (3.13+)
-- **Docker** (for the local PostgreSQL container)
+### 1. Start PostgreSQL & Migrate Backend
 
-### 1. Run the Frontend (Demo Mode)
+Start Docker Desktop, then start PostgreSQL on `localhost:5434`:
+
+```powershell
+docker compose up -d
+```
+
+Ensure `backend/.env` is configured:
+
+```env
+DATABASE_URL=postgresql+psycopg://<username>:<password>@localhost:5434/shopwell
+# Optional external integrations:
+# GEMINI_API_KEY=
+# AMAZON_PAAPI_ACCESS_KEY=
+# AMAZON_PAAPI_SECRET_KEY=
+# FLIPKART_AFFILIATE_ID=
+# FLIPKART_AFFILIATE_TOKEN=
+```
+
+Apply Alembic migrations, seed PostgreSQL, and launch FastAPI:
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+alembic upgrade head
+python -m app.database.seed
+uvicorn app.main:app --reload
+```
+
+### 2. Start Frontend (`http://localhost:5173`)
 
 ```powershell
 cd frontend
@@ -89,54 +98,22 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173/` in your browser.
+To connect the frontend directly to FastAPI + PostgreSQL, set `VITE_USE_MOCK_API=false` in `frontend/.env`.
 
-To configure environment variables explicitly, copy `frontend/.env.example` to `frontend/.env`:
-
-```env
-VITE_USE_MOCK_API=true
-VITE_API_BASE_URL=http://localhost:8000
-```
-
-#### Frontend Scripts
-```powershell
-npm run dev      # Start local dev server at http://localhost:5173/
-npm run lint     # Run Oxlint across frontend/src
-npm test       # Run Vitest unit tests
-```
-
-### 2. Start PostgreSQL & Run the Backend Starter
-
-From the repository root (`Shopwell/`), start the PostgreSQL 19 container (mapped to `localhost:5434`):
+### Verification Commands
 
 ```powershell
-docker compose up -d
+# Frontend (from frontend/)
+npx tsc -b
+npm run lint
+npm test
+npm run build
+
+# Backend (from backend/)
+pytest -v
 ```
 
-Then configure `backend/.env` with your `DATABASE_URL`:
-
-```env
-DATABASE_URL=postgresql+psycopg://<username>:<password>@localhost:5434/shopwell
-```
-
-Install dependencies and launch the FastAPI server:
-
-```powershell
-cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
-
-Available backend endpoints right now:
-- `GET http://localhost:8000/` — API welcome response
-- `GET http://localhost:8000/db-health` — Verifies PostgreSQL connectivity (`SELECT 1`)
-- `GET http://localhost:8000/docs` — Interactive OpenAPI documentation
-
----
-
-## Development Roadmap
-
-- **Phase 1 (Complete):** Frontend design system, omnichannel product discovery, online & nearby store comparison, historical/forecast price charts, watchlist, and side-by-side comparison backed by `mockClient`.
-- **Phase 2 (In Progress):** FastAPI REST endpoints (`/api/v1/products`, `/api/v1/stores/nearby`, `/api/v1/watchlist`), PostgreSQL schema & migrations, and live integration by switching `VITE_USE_MOCK_API=false` to activate `httpClient`.
+### 3. Load Chrome Extension
+1. Open `chrome://extensions` in Chrome and enable **Developer mode**.
+2. Click **Load unpacked** and select `D:\Shopwell\extension`.
+3. Preview extension matching interactively in the web app at `http://localhost:5173/extension`.

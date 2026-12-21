@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shopwell Price Copilot</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="header">
+        <div class="brand">
+          <span class="dot"></span>
+          <span>Shopwell Copilot</span>
+        </div>
+        <span id="marketplace-tag" class="tag">Detecting...</span>
+      </header>
+
+      <main id="content" class="content">
+        <p class="muted">Checking current tab against Shopwell catalog...</p>
+      </main>
+
+      <section class="copilot-box">
+        <form id="copilot-form" class="copilot-form">
+          <input
+            id="copilot-input"
+            type="text"
+            placeholder="Ask Copilot (e.g. worth buying?)"
+          />
+          <button type="submit">Ask</button>
+        </form>
+        <div id="copilot-reply" class="copilot-reply hidden"></div>
+      </section>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>

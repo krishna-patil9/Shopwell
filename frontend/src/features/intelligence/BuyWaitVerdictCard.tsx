@@ -8,7 +8,7 @@ export function BuyWaitVerdictCard({ intelligence }: { intelligence: PriceIntell
   const { metrics } = intelligence
 
   return (
-    <div className="surface-card rounded-3xl p-6">
+    <div className="shopwell-card rounded-2xl p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-xs font-medium text-neutral-400">Timing Signal</span>

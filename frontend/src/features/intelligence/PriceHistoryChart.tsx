@@ -21,7 +21,7 @@ interface ChartDatum {
   date: string
   label: string
   minOnlinePrice?: number
-  minOfflinePrice?: number
+  avgOnlinePrice?: number
   predictedPrice?: number
   forecastBand?: [number, number]
   isForecast: boolean
@@ -36,7 +36,7 @@ const RANGE_DAYS: Record<TimeRange, number> = {
 
 export function PriceHistoryChart({ intelligence }: PriceHistoryChartProps) {
   const [range, setRange] = useState<TimeRange>('90d')
-  const [showOffline, setShowOffline] = useState(true)
+  const [showAverage, setShowAverage] = useState(true)
   const [showForecast, setShowForecast] = useState(true)
 
   const chartData = useMemo<ChartDatum[]>(() => {
@@ -48,7 +48,7 @@ export function PriceHistoryChart({ intelligence }: PriceHistoryChartProps) {
       date: h.date,
       label: formatShortDate(h.date),
       minOnlinePrice: h.minOnlinePrice,
-      minOfflinePrice: h.minOfflinePrice,
+      avgOnlinePrice: h.avgOnlinePrice,
       isForecast: false,
     }))
 
@@ -75,25 +75,25 @@ export function PriceHistoryChart({ intelligence }: PriceHistoryChartProps) {
   }, [intelligence.history, intelligence.forecast, range, showForecast])
 
   return (
-    <div className="surface-card rounded-3xl p-6">
+    <div className="shopwell-card rounded-2xl p-6">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="font-display text-lg font-semibold text-neutral-950">
-            Historical Price &amp; 30-Day Forecast
+          <h3 className="font-display text-lg font-semibold text-slate-950">
+            Online Price History &amp; 30-Day Forecast
           </h3>
-          <p className="mt-0.5 text-xs text-neutral-500">
-            Solid lines show observed lows; dashed curve shows projected 30-day range.
+          <p className="mt-0.5 text-xs text-slate-500">
+            Solid line tracks lowest marketplace price; dashed line indicates projected 30-day range.
           </p>
         </div>
 
-        <div className="inline-flex self-start rounded-full bg-neutral-100 p-0.5 text-xs">
+        <div className="inline-flex self-start rounded-full bg-slate-100 p-0.5 text-xs">
           {(['30d', '90d', '6m', '1y'] as const).map((r) => (
             <button
               key={r}
               type="button"
               onClick={() => setRange(r)}
               className={`rounded-full px-3 py-1 font-medium uppercase transition-colors cursor-pointer ${
-                range === r ? 'bg-neutral-950 text-white' : 'text-neutral-600 hover:text-neutral-950'
+                range === r ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-950'
               }`}
             >
               {r}
@@ -103,28 +103,28 @@ export function PriceHistoryChart({ intelligence }: PriceHistoryChartProps) {
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-4 text-xs">
-        <span className="inline-flex items-center gap-1.5 font-medium text-neutral-700">
-          <span className="h-2 w-2 rounded-full bg-emerald-600" />
-          Lowest Online
+        <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+          <span className="h-2.5 w-2.5 rounded-full bg-teal-600" />
+          Lowest Online Price
         </span>
 
-        <label className="inline-flex items-center gap-1.5 font-medium text-neutral-700 cursor-pointer">
+        <label className="inline-flex items-center gap-1.5 font-medium text-slate-700 cursor-pointer">
           <input
             type="checkbox"
-            checked={showOffline}
-            onChange={(e) => setShowOffline(e.target.checked)}
-            className="h-3.5 w-3.5 rounded border-neutral-300 accent-sky-600"
+            checked={showAverage}
+            onChange={(e) => setShowAverage(e.target.checked)}
+            className="h-3.5 w-3.5 rounded border-slate-300 accent-slate-600"
           />
-          <span className="h-2 w-2 rounded-full bg-sky-600" />
-          Lowest Nearby
+          <span className="h-2.5 w-2.5 rounded-full bg-slate-400" />
+          Marketplace Average
         </label>
 
-        <label className="inline-flex items-center gap-1.5 font-medium text-neutral-700 cursor-pointer">
+        <label className="inline-flex items-center gap-1.5 font-medium text-slate-700 cursor-pointer">
           <input
             type="checkbox"
             checked={showForecast}
             onChange={(e) => setShowForecast(e.target.checked)}
-            className="h-3.5 w-3.5 rounded border-neutral-300 accent-amber-600"
+            className="h-3.5 w-3.5 rounded border-slate-300 accent-amber-600"
           />
           <span className="h-0.5 w-3.5 border-t-2 border-dashed border-amber-600" />
           30-Day Forecast
@@ -134,16 +134,16 @@ export function PriceHistoryChart({ intelligence }: PriceHistoryChartProps) {
       <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={chartData} margin={{ top: 10, right: 12, left: 4, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 11, fill: '#737373' }}
+              tick={{ fontSize: 11, fill: '#64748b' }}
               tickLine={false}
-              axisLine={{ stroke: '#e5e5e5' }}
+              axisLine={{ stroke: '#e2e8f0' }}
               minTickGap={24}
             />
             <YAxis
-              tick={{ fontSize: 11, fill: '#737373' }}
+              tick={{ fontSize: 11, fill: '#64748b' }}
               tickLine={false}
               axisLine={false}
               width={64}
@@ -155,26 +155,26 @@ export function PriceHistoryChart({ intelligence }: PriceHistoryChartProps) {
                 if (!active || !payload || payload.length === 0) return null
                 const datum = payload[0].payload as ChartDatum
                 return (
-                  <div className="rounded-2xl bg-white/95 p-3 text-xs shadow-xl ring-1 ring-black/[0.08] backdrop-blur-md">
-                    <div className="mb-1.5 font-semibold text-neutral-950">
+                  <div className="rounded-xl border border-slate-200 bg-white/95 p-3 text-xs shadow-lg backdrop-blur-md">
+                    <div className="mb-1.5 font-semibold text-slate-950">
                       {datum.date}{' '}
-                      <span className="ml-1 font-normal text-neutral-400">
-                        ({datum.isForecast ? 'Forecast' : 'Observed'})
+                      <span className="ml-1 font-normal text-slate-400">
+                        ({datum.isForecast ? 'Forecast' : 'Historical'})
                       </span>
                     </div>
                     {datum.minOnlinePrice !== undefined && (
-                      <div className="flex items-center justify-between gap-4 text-emerald-700">
+                      <div className="flex items-center justify-between gap-4 text-teal-700">
                         <span>Lowest Online:</span>
                         <span className="tabular-nums font-semibold">
                           {formatINR(datum.minOnlinePrice)}
                         </span>
                       </div>
                     )}
-                    {showOffline && datum.minOfflinePrice !== undefined && (
-                      <div className="flex items-center justify-between gap-4 text-sky-700">
-                        <span>Lowest Nearby:</span>
+                    {showAverage && datum.avgOnlinePrice !== undefined && (
+                      <div className="flex items-center justify-between gap-4 text-slate-600">
+                        <span>Market Average:</span>
                         <span className="tabular-nums font-semibold">
-                          {formatINR(datum.minOfflinePrice)}
+                          {formatINR(datum.avgOnlinePrice)}
                         </span>
                       </div>
                     )}
@@ -187,7 +187,7 @@ export function PriceHistoryChart({ intelligence }: PriceHistoryChartProps) {
                           </span>
                         </div>
                         {datum.forecastBand && datum.isForecast && (
-                          <div className="mt-1 border-t border-neutral-100 pt-1 text-[11px] text-neutral-500">
+                          <div className="mt-1 border-t border-slate-100 pt-1 text-[11px] text-slate-500">
                             Range: {formatINR(datum.forecastBand[0])} –{' '}
                             {formatINR(datum.forecastBand[1])}
                           </div>
@@ -201,9 +201,9 @@ export function PriceHistoryChart({ intelligence }: PriceHistoryChartProps) {
 
             <ReferenceLine
               y={intelligence.metrics.allTimeLow}
-              stroke="#10b981"
+              stroke="#059669"
               strokeDasharray="4 4"
-              strokeOpacity={0.6}
+              strokeOpacity={0.65}
               label={{
                 value: `1Y Low ${formatINR(intelligence.metrics.allTimeLow)}`,
                 position: 'insideBottomLeft',
@@ -226,21 +226,22 @@ export function PriceHistoryChart({ intelligence }: PriceHistoryChartProps) {
             <Line
               type="monotone"
               dataKey="minOnlinePrice"
-              stroke="#059669"
-              strokeWidth={2.2}
+              stroke="#0d9488"
+              strokeWidth={2.4}
               dot={false}
               activeDot={{ r: 4 }}
               connectNulls
             />
 
-            {showOffline && (
+            {showAverage && (
               <Line
                 type="monotone"
-                dataKey="minOfflinePrice"
-                stroke="#0284c7"
-                strokeWidth={1.8}
+                dataKey="avgOnlinePrice"
+                stroke="#94a3b8"
+                strokeWidth={1.6}
+                strokeDasharray="3 3"
                 dot={false}
-                activeDot={{ r: 4 }}
+                activeDot={{ r: 3 }}
                 connectNulls
               />
             )}
